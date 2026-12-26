@@ -1,35 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { SITE_URL } from "@/lib/constants";
+import { FIRST_PAINT_SCRIPT } from "@/lib/firstPaint";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  // Only used for the end-of-game countdown — not worth a preload.
-  preload: false,
-});
-
-// Shippori Mincho, subset to just the glyphs the game shows (Latin plus
-// 円 連 一 二 三 四 五 六 and a few symbols) — ~25 KB per weight, versus
-// ~120 unicode-range slices from Google Fonts. If new kanji/symbols are added
-// to the UI, regenerate these with fontTools' pyftsubset. License: OFL
-// (see ./fonts/ShipporiMincho-OFL.txt).
-const mincho = localFont({
-  variable: "--font-mincho",
-  src: [
-    { path: "./fonts/ShipporiMincho-Medium.subset.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/ShipporiMincho-Bold.subset.woff2", weight: "700", style: "normal" },
-  ],
+// Unbounded, cut down to the characters a keyboard has (25 KB for every weight).
+// To add others, regenerate it with fontTools' pyftsubset from the latin file in
+// @fontsource-variable/unbounded. License: OFL (./fonts/Unbounded-OFL.txt).
+const unbounded = localFont({
+  variable: "--font-unbounded",
+  src: "./fonts/Unbounded.subset.woff2",
+  weight: "200 900",
   display: "swap",
-  adjustFontFallback: "Times New Roman",
 });
 
 const TITLE = "radiusgame — guess the radius";
@@ -66,14 +49,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3eee4" },
-    { media: "(prefers-color-scheme: dark)", color: "#161513" },
-  ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 const jsonLd = {
@@ -98,9 +75,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${mincho.variable} h-full antialiased`}
+      className={`${unbounded.variable} antialiased`}
+      // The script below sets the colours on this element before React wakes up.
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT_SCRIPT }} />
         {children}
         <script
           type="application/ld+json"

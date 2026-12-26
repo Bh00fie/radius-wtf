@@ -1,164 +1,393 @@
 @import "tailwindcss";
 
 /*
- * Palette: washi paper, sumi ink, and a single shu (vermilion) accent.
- * Everything else is an opacity of ink — no other hues.
+ * Two colours and no more: --bg is the page, --ink is everything on it. They
+ * come from the day's round thing (src/lib/things.ts) and are set on <html> by
+ * the script in layout.tsx before the first paint. Only the drawings have
+ * colours of their own.
  */
 :root {
-  --paper: #f3eee4;
-  --ink: #1d1c1a;
-  --shu: #c73e2a;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #161513;
-    --ink: #ebe5d9;
-    --shu: #e0573f;
-  }
-}
-
-@theme inline {
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --color-shu: var(--shu);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-mincho), "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --bg: #ffc2cf;
+  --ink: #143d25;
+  --pad: clamp(1rem, 4.6vw, 2.5rem);
 }
 
 html,
 body {
+  background: var(--bg);
   overflow-x: hidden;
   overscroll-behavior-y: none;
 }
 
 body {
-  background-color: var(--paper);
-  /* Faint radial light, like paper under a lamp. */
-  background-image: radial-gradient(
-    ellipse at 50% 30%,
-    color-mix(in srgb, var(--ink) 3%, transparent),
-    transparent 70%
-  );
-  background-attachment: fixed;
   color: var(--ink);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-unbounded), "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--shu) 25%, transparent);
+  background: var(--ink);
+  color: var(--bg);
 }
 
-/* ---------- 3D motion ---------- */
-
-.scene {
-  perspective: 900px;
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
-.preserve-3d {
-  transform-style: preserve-3d;
+/* ---------- Layout ---------- */
+
+/*
+ * Phone: one screen, top to bottom, with the circle taking all the room that is
+ * left over. Every size below is tied to the height of the screen as well as
+ * its width, so short phones lose a little of everything and never the circle.
+ */
+.game {
+  --disc: clamp(3rem, 10.4svh, 5.5rem);
+  --key: clamp(2.4rem, 7svh, 3.6rem);
+  display: grid;
+  grid-template: "top" auto "ask" auto "stage" minmax(9rem, 1fr) "play" auto / minmax(0, 1fr);
+  gap: clamp(0.5rem, 1.7svh, 1.1rem);
+  min-height: 100svh;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: clamp(0.7rem, 2svh, 1.4rem) var(--pad) clamp(0.8rem, 2.2svh, 1.6rem);
 }
 
-/* The stage settles in like a disc laid onto a table. */
-@keyframes disc-settle {
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  position: relative;
+  z-index: 1;
+}
+.top h1 {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+.top p {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ask {
+  grid-area: ask;
+  position: relative;
+  z-index: 1;
+  /* Always room for two lines of each, so the circle never jumps or resizes. */
+  min-height: calc(clamp(1.2rem, min(6.1vw, 3.5svh), 1.9rem) * 2.16 + 0.35rem + 2 * 1.4 * 0.7rem);
+}
+.ask h2 {
+  font-size: clamp(1.2rem, min(6.1vw, 3.5svh), 1.9rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+}
+.ask p {
+  margin-top: 0.35rem;
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.stage-box {
+  grid-area: stage;
+  position: relative;
+  min-height: 0;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  user-select: none;
+}
+
+.play {
+  grid-area: play;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: clamp(0.55rem, 1.8svh, 1.1rem);
+}
+
+/* ---------- The round thing ---------- */
+
+.roll {
+  transform-origin: 100px 100px;
+  animation: roll-in 1100ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+@keyframes roll-in {
   from {
-    opacity: 0;
-    transform: rotateX(62deg) translateZ(-60px) scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: rotateX(0) translateZ(0) scale(1);
+    transform: translateX(var(--from)) rotate(var(--turn));
   }
 }
 
-/* Guess rows flip down from the top edge, like a hinged card. */
-@keyframes flip-down {
+.spin {
+  cursor: grab;
+  touch-action: pinch-zoom;
+}
+.spin:active {
+  cursor: grabbing;
+}
+
+.ring {
+  transform-origin: 100px 100px;
+  animation: ring-out 700ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes ring-out {
   from {
-    opacity: 0;
-    transform: rotateX(-90deg);
-  }
-  to {
-    opacity: 1;
-    transform: rotateX(0);
+    transform: scale(0);
   }
 }
 
-/* Result card turns over to reveal the score. */
-@keyframes card-turn {
-  from {
-    opacity: 0;
-    transform: rotateY(-100deg);
+/* ---------- The four tries ---------- */
+
+.tries {
+  display: flex;
+  justify-content: space-between;
+}
+.try {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: var(--disc);
+  height: var(--disc);
+  border: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 50%;
+}
+.try.is-next {
+  border: 4px solid var(--ink);
+}
+.try input {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  text-align: center;
+  font-size: calc(var(--disc) * 0.36);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  caret-color: transparent;
+  outline: none;
+}
+.try input::placeholder {
+  color: inherit;
+  opacity: 0.4;
+}
+.try.is-next:has(input:focus-visible) {
+  box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px var(--ink);
+}
+.try.is-done {
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+}
+.try-number {
+  font-size: calc(var(--disc) * 0.29);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.try-mark {
+  width: calc(var(--disc) * 0.24);
+  margin-top: calc(var(--disc) * 0.05);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.try-arc {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 4;
+}
+
+/* ---------- Number keys and the Guess button ---------- */
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(0.35rem, 1svh, 0.55rem);
+}
+.keys button {
+  height: var(--key);
+  border-radius: 99rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.key {
+  background: color-mix(in srgb, var(--ink) 13%, var(--bg));
+  font-size: clamp(1.05rem, 2.9svh, 1.4rem);
+}
+.key:active {
+  background: var(--ink);
+  color: var(--bg);
+}
+.key-back {
+  display: grid;
+  place-items: center;
+}
+.key-back svg {
+  width: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.key-back:disabled svg {
+  opacity: 0.4;
+}
+.guess {
+  grid-column: span 4;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: clamp(1.1rem, 3svh, 1.5rem);
+  letter-spacing: -0.03em;
+}
+.guess:disabled {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 35%, transparent);
+  cursor: default;
+}
+.guess:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* ---------- After the last guess ---------- */
+
+.after {
+  display: grid;
+  gap: clamp(0.7rem, 2svh, 1.4rem);
+  font-size: 0.78rem;
+}
+.shelf ol {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+.shelf li {
+  text-align: center;
+  font-weight: 800;
+}
+.shelf svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.shelf .is-missed svg {
+  opacity: 0.4;
+}
+.countdown {
+  font-weight: 700;
+}
+.countdown span {
+  display: inline-block;
+  min-width: 6.6em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug {
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+.debug button {
+  margin-right: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* ---------- Wide screens, and phones on their side ---------- */
+
+@media (min-width: 900px), (orientation: landscape) and (max-height: 540px) {
+  /*
+   * The thing gets the full height of the window on the left. The words and
+   * the discs sit beside it, lined up on their left edge.
+   */
+  .game {
+    --disc: clamp(3.2rem, min(7.4vw, 14svh), 9rem);
+    grid-template: "top top" auto "stage ask" 1fr "stage play" 1.15fr / minmax(0, min(56vw, 100svh)) minmax(0, 1fr);
+    column-gap: clamp(1.2rem, 4vw, 5rem);
+    row-gap: clamp(0.6rem, 3.4svh, 2.2rem);
+    max-width: none;
+    height: 100svh;
+    min-height: 20rem;
   }
-  to {
-    opacity: 1;
-    transform: rotateY(0);
+  .top h1 {
+    font-size: clamp(1.05rem, 1.7vw, 1.6rem);
+  }
+  .top p {
+    gap: 1.6rem;
+    font-size: clamp(0.78rem, 1.1vw, 1.05rem);
+  }
+  .stage-box {
+    /* Up behind the header: the corners of the square are empty anyway. */
+    margin: -2.4rem 0 -0.6rem;
+  }
+  .ask {
+    align-self: end;
+    min-height: 0;
+  }
+  .ask h2 {
+    font-size: clamp(1.2rem, min(3.9vw, 7.4svh), 5.6rem);
+    line-height: 1.02;
+  }
+  .ask p {
+    max-width: 34rem;
+    margin-top: 0.9em;
+    font-size: clamp(0.72rem, 1.15vw, 1.35rem);
+    line-height: 1.5;
+  }
+  .play {
+    align-content: start;
+    max-width: calc(var(--disc) * 4 + 3.6rem);
+    gap: clamp(0.6rem, 3svh, 1.8rem);
+  }
+  .after {
+    font-size: clamp(0.72rem, 1vw, 0.95rem);
+  }
+  .shelf ol {
+    gap: 0.7rem;
   }
 }
 
-/* Hanko seal pressed onto paper. */
-@keyframes stamp {
-  0% {
-    opacity: 0;
-    transform: translateZ(120px) rotate(-18deg) scale(1.6);
+/* With a mouse and a keyboard the number keys only get in the way. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .key {
+    display: none;
   }
-  60% {
-    opacity: 1;
-    transform: translateZ(0) rotate(-6deg) scale(0.94);
+  .keys {
+    --key: clamp(3.2rem, 8.6svh, 5rem);
   }
-  100% {
-    opacity: 1;
-    transform: translateZ(0) rotate(-6deg) scale(1);
+  .guess {
+    grid-column: 1 / -1;
+    font-size: clamp(1.2rem, 1.9vw, 2.2rem);
   }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+  .guess:not(:disabled):hover {
+    box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px var(--ink);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .try input {
+    cursor: text;
   }
-}
-
-/* Revealed circle is drawn in with a single brush stroke. */
-@keyframes brush {
-  from {
-    stroke-dashoffset: var(--len);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.animate-disc-settle {
-  animation: disc-settle 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.animate-flip-down {
-  transform-origin: top center;
-  animation: flip-down 520ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
-}
-.animate-card-turn {
-  animation: card-turn 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.animate-stamp {
-  animation: stamp 600ms cubic-bezier(0.3, 0.9, 0.3, 1) both;
-}
-.animate-rise {
-  animation: rise 600ms ease-out both;
-}
-.animate-brush {
-  animation: brush 1200ms cubic-bezier(0.6, 0, 0.3, 1) both;
-}
-
-/* Seal turns on its vertical axis on hover. */
-.hanko {
-  transition: transform 700ms cubic-bezier(0.3, 0.9, 0.3, 1);
-}
-.hanko:hover {
-  transform: rotateY(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
