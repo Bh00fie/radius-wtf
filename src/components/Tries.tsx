@@ -67,7 +67,7 @@ export function Tries({ guesses, radius, entry }: TriesProps) {
                 inputMode="none"
                 type="text"
                 autoComplete="off"
-                maxLength={3}
+                maxLength={4}
                 placeholder="?"
                 aria-label="Your guess, in units"
                 value={entry.value}

@@ -1,15 +1,17 @@
 # radiusgame
 
 A daily, no-login browser game in the spirit of [angle.wtf](https://angle.wtf/) and Wordle —
-instead of guessing an angle or a word, you guess a circle's **radius**, in abstract "game units,"
-using a fixed scale-bar legend as your only reference. One circle a day, up to 4 numeric guesses
+instead of guessing an angle or a word, you guess a circle's **radius**. The only reference is a bar
+one unit long: how many times does it fit from the centre to the edge, to one decimal place? One circle a day, up to 4 numeric guesses
 with higher/lower feedback, a Wordle-style `X/4` result, and a streak that only continues on
 consecutive daily wins.
 
 ## How it works
 
-- Everything renders in a fixed SVG `viewBox`, so all math happens in stable game units instead of
-  raw pixels (see `src/lib/constants.ts`).
+- Everything renders in a fixed SVG `viewBox`, so the bar and the circle are always in proportion
+  whatever the screen. Radii and guesses are in units, where one unit is the bar (see
+  `src/lib/constants.ts`). Until 26 December 2026 the bar counted as 20; `src/lib/storage.ts` converts
+  results saved before then.
 - Each day's puzzle (one circle) is generated deterministically from the player's local calendar
   date (`src/lib/game.ts`), so it rolls over to a new circle at each player's own midnight rather
   than a shared UTC midnight. Players on the same calendar date get the same radius; players in

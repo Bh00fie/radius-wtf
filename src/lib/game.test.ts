@@ -52,6 +52,16 @@ describe("generatePuzzle", () => {
     expect(a.radius).not.toBe(b.radius);
   });
 
+  it("is always between 0.8 and 4.3, and exactly what you would type", () => {
+    for (let day = 0; day < 1500; day++) {
+      const date = new Date(Date.UTC(2026, 7, 1 + day)).toISOString().slice(0, 10);
+      const { radius } = generatePuzzle(date);
+      expect(radius).toBeGreaterThanOrEqual(0.8);
+      expect(radius).toBeLessThanOrEqual(4.3);
+      expect(Number(radius.toFixed(1))).toBe(radius);
+    }
+  });
+
   it("computes dayIndex relative to the launch date", () => {
     expect(dayIndexFor("2026-08-01")).toBe(1);
     expect(dayIndexFor("2026-08-02")).toBe(2);
@@ -61,13 +71,13 @@ describe("generatePuzzle", () => {
 describe("buildDailyResult", () => {
   it("wins if any guess exactly matches the radius", () => {
     const puzzle = generatePuzzle("2026-08-01");
-    const result = buildDailyResult("2026-08-01", puzzle, [10, 20, puzzle.radius]);
+    const result = buildDailyResult("2026-08-01", puzzle, [0.3, 6, puzzle.radius]);
     expect(result.won).toBe(true);
   });
 
   it("loses if no guess matches within the allotted guesses", () => {
     const puzzle = generatePuzzle("2026-08-01");
-    const wrongGuesses = [1, 2, 3, 4].map((n) => (puzzle.radius + n > 85 ? puzzle.radius - n : puzzle.radius + n));
+    const wrongGuesses = [0.1, 0.2, 0.3, 0.4].map((n) => puzzle.radius + n);
     const result = buildDailyResult("2026-08-01", puzzle, wrongGuesses);
     expect(result.won).toBe(false);
   });
@@ -86,7 +96,7 @@ describe("applyDailyResult streak logic", () => {
   it("does not start a streak on a loss", () => {
     const stats = createInitialStats();
     const puzzle = generatePuzzle("2026-08-01");
-    const result = buildDailyResult("2026-08-01", puzzle, [1, 2, 3, 4]);
+    const result = buildDailyResult("2026-08-01", puzzle, [5, 6, 7, 8]);
     const next = applyDailyResult(stats, result);
     expect(next.currentStreak).toBe(0);
     expect(next.maxStreak).toBe(0);
@@ -107,7 +117,7 @@ describe("applyDailyResult streak logic", () => {
     const puzzle1 = generatePuzzle("2026-08-01");
     stats = applyDailyResult(stats, buildDailyResult("2026-08-01", puzzle1, [puzzle1.radius]));
     const puzzle2 = generatePuzzle("2026-08-02");
-    stats = applyDailyResult(stats, buildDailyResult("2026-08-02", puzzle2, [1, 2, 3, 4]));
+    stats = applyDailyResult(stats, buildDailyResult("2026-08-02", puzzle2, [5, 6, 7, 8]));
     expect(stats.currentStreak).toBe(0);
     expect(stats.maxStreak).toBe(1);
   });
@@ -126,7 +136,7 @@ describe("applyDailyResult streak logic", () => {
     let stats = createInitialStats();
     const puzzle = generatePuzzle("2026-08-01");
     stats = applyDailyResult(stats, buildDailyResult("2026-08-01", puzzle, [puzzle.radius]));
-    stats = applyDailyResult(stats, buildDailyResult("2026-08-01", puzzle, [1, 2, 3, 4]));
+    stats = applyDailyResult(stats, buildDailyResult("2026-08-01", puzzle, [5, 6, 7, 8]));
     expect(stats.history["2026-08-01"].won).toBe(false);
     expect(stats.currentStreak).toBe(0);
   });

@@ -1,10 +1,12 @@
 import { dayIndexFor, previousDateString } from "@/lib/game";
-import { RADIUS_MAX } from "@/lib/constants";
+import { RADIUS_MAX, UNIT } from "@/lib/constants";
 import { thingForDay } from "@/lib/things";
 import type { PlayerStats } from "@/lib/types";
 import { ThingArt } from "./ThingArt";
 
 const DAYS = 7;
+/** Room for the biggest thing there is, rounded up. */
+const HALF = Math.ceil(RADIUS_MAX * UNIT) + 1;
 
 /** The last week's things side by side, at the sizes they really were. */
 export function Shelf({ stats, today }: { stats: PlayerStats; today: string }) {
@@ -30,9 +32,9 @@ export function Shelf({ stats, today }: { stats: PlayerStats; today: string }) {
           return (
             <li key={date} title={told} className={result && !result.won ? "is-missed" : undefined}>
               <span className="sr-only">{told}</span>
-              <svg viewBox={`${-RADIUS_MAX} ${-RADIUS_MAX} ${RADIUS_MAX * 2} ${RADIUS_MAX * 2}`} aria-hidden>
+              <svg viewBox={`${-HALF} ${-HALF} ${HALF * 2} ${HALF * 2}`} aria-hidden>
                 {result ? (
-                  <g transform={`scale(${result.radius / 100})`}>
+                  <g transform={`scale(${(result.radius * UNIT) / 100})`}>
                     <ThingArt id={thing.id} />
                   </g>
                 ) : (

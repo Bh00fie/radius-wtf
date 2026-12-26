@@ -1,4 +1,4 @@
-const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "."];
 
 interface KeysProps {
   value: string;
@@ -11,15 +11,21 @@ interface KeysProps {
 export function Keys({ value, canSubmit, onChange, onSubmit }: KeysProps) {
   return (
     <div className="keys">
-      {DIGITS.map((d) => (
-        <button key={d} type="button" className="key" onClick={() => onChange(value + d)}>
-          {d}
+      {KEYS.map((k) => (
+        <button
+          key={k}
+          type="button"
+          className="key"
+          aria-label={k === "." ? "Decimal point" : undefined}
+          onClick={() => onChange(value + k)}
+        >
+          {k}
         </button>
       ))}
       <button
         type="button"
         className="key key-back"
-        aria-label="Delete the last number"
+        aria-label="Delete the last one"
         disabled={value === ""}
         onClick={() => onChange(value.slice(0, -1))}
       >

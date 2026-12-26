@@ -1,7 +1,23 @@
-import { applyDailyResult, createInitialStats } from "./game";
+import { applyDailyResult, createInitialStats, toTenth } from "./game";
 import type { DailyResult, PlayerStats } from "./types";
 
 const STORAGE_KEY = "radius-wtf:stats:v2";
+
+/**
+ * Until 26 December 2026 the bar counted as 20 units, so saved radii ran from
+ * 15 to 85. The bar is now 1 unit and they run from 0.8 to 4.3, which makes an
+ * old result easy to tell. Converting it keeps past days and streaks intact.
+ */
+const OLD_BAR = 20;
+
+export function inUnits(result: DailyResult): DailyResult {
+  if (result.radius < 10) return result;
+  return {
+    ...result,
+    radius: toTenth(result.radius / OLD_BAR),
+    guesses: result.guesses.map((g) => toTenth(g / OLD_BAR)),
+  };
+}
 
 /**
  * Persistence boundary for player stats. Today this is backed by localStorage
@@ -23,7 +39,12 @@ export class LocalStorageAdapter implements StatsStorage {
     try {
       const parsed = JSON.parse(raw) as PlayerStats;
       if (parsed.version !== 2) return createInitialStats();
-      return parsed;
+      return {
+        ...parsed,
+        history: Object.fromEntries(
+          Object.entries(parsed.history).map(([date, result]) => [date, inUnits(result)]),
+        ),
+      };
     } catch {
       return createInitialStats();
     }

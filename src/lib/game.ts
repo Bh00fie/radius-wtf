@@ -64,9 +64,17 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+/**
+ * Rounds to one decimal place. The division comes last, so the result is the
+ * very same number you get by typing it, and guesses can be compared with ===.
+ */
+export function toTenth(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
 function radiusFromSeed(seed: string): number {
   const rand = mulberry32(cyrb53(seed) >>> 0);
-  return Math.round(RADIUS_MIN + rand() * (RADIUS_MAX - RADIUS_MIN));
+  return toTenth(RADIUS_MIN + rand() * (RADIUS_MAX - RADIUS_MIN));
 }
 
 export function generatePuzzle(dateStr: string): Puzzle {
