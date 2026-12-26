@@ -6,6 +6,21 @@ one unit long: how many times does it fit from the centre to the edge, to one de
 with higher/lower feedback, a Wordle-style `X/4` result, and a streak that only continues on
 consecutive daily wins.
 
+## How it differs
+
+Daily guess-the-size games are a crowded shelf, and most of the ones this is closest to are about angles:
+[angle.wtf](https://angle.wtf/) gives four guesses with an arrow and a warm-or-cold hint, and several others
+follow the same pattern.
+
+- **You measure, you don't recall.** An angle game gets easier once you know what 45° looks like. Here the only
+  reference is the bar on the screen, and you work out how many times it fits.
+- **It's a thing, not a diagram.** Each day is a different round object with its own two colours, so a day has
+  something to remember it by.
+- **The answer shows its working.** The bar is laid end to end across the thing, with your guesses drawn round it.
+- **Nothing covers the puzzle on a phone.** The number keys are part of the page, so the keyboard never hides the circle.
+
+What others do better: a hot-or-cold leaderboard, sharing a result, and unlimited practice. This has none of those.
+
 ## How it works
 
 - Everything renders in a fixed SVG `viewBox`, so the bar and the circle are always in proportion
