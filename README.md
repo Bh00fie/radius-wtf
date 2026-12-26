@@ -37,7 +37,7 @@ consecutive daily wins.
 - Touch screens get number keys on the page, so the phone's own keyboard never covers the circle.
 - The typeface is Unbounded, cut down to one 25 KB file in `src/app/fonts/` (OFL). Nothing is fetched
   from Google Fonts, so the site builds offline.
-- The look before this one (paper and ink, December 2026) is kept under the git tag `ui-v1`.
+- The look before this one (paper and ink, December 2026) is kept on the `old-look` branch.
 
 ## Getting started
 
