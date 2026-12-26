@@ -22,6 +22,23 @@ consecutive daily wins.
   `StatsStorage` interface so a future Supabase-backed adapter can be swapped in without touching
   game logic, once accounts are added.
 
+## Design
+
+- Each day's circle is a round thing: a record, a doughnut, a planet and so on, fourteen in all, in
+  a fixed order. The page takes that thing's two colours and nothing else.
+  `src/lib/things.ts` has the list and the colours; `src/components/ThingArt.tsx` has the drawings.
+- The thing is picked from the day number alone, never from the radius, so it gives nothing away.
+- Every drawing is exactly 100 units in radius, because its edge is the circle being guessed. The
+  thing rolls and spins but never changes size, and the ruler is drawn in the same `viewBox`.
+- To add one, add an entry to `THINGS` and a drawing with the same `id`. Adding to the list changes
+  which thing falls on which day, but not the radius.
+- `src/lib/firstPaint.ts` puts the day's colours on the page before the first paint. The tests check
+  that it agrees with the game, and that every pair of colours is easy to read.
+- Touch screens get number keys on the page, so the phone's own keyboard never covers the circle.
+- The typeface is Unbounded, cut down to one 25 KB file in `src/app/fonts/` (OFL). Nothing is fetched
+  from Google Fonts, so the site builds offline.
+- The look before this one (paper and ink, December 2026) is kept under the git tag `ui-v1`.
+
 ## Getting started
 
 ```bash
@@ -49,14 +66,15 @@ npm test
 ```
 
 Unit tests (`src/lib/game.test.ts`) cover the scoring formula and streak logic, including
-consecutive-day, skipped-day, and same-day-replay cases.
+consecutive-day, skipped-day, and same-day-replay cases. `src/lib/things.test.ts` covers the daily
+thing and its colours.
 
 ## SEO
 
 - `src/app/layout.tsx` sets title/description/keywords, Open Graph + Twitter card metadata, a
   canonical URL, and `WebApplication` JSON-LD structured data.
-- `src/app/opengraph-image.tsx` generates the social-preview image dynamically (`next/og`) — no
-  static asset to keep in sync.
+- `src/app/opengraph-image.png` is the social-preview image, with its description beside it in
+  `opengraph-image.alt.txt`.
 - `src/app/sitemap.ts` and `src/app/robots.ts` generate `/sitemap.xml` and `/robots.txt`.
 - All of the above read `SITE_URL` from `src/lib/constants.ts`, which is
   `NEXT_PUBLIC_SITE_URL` if set, otherwise a placeholder. **Set `NEXT_PUBLIC_SITE_URL` in Netlify's
