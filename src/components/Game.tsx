@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGamePuzzle } from "@/hooks/useGamePuzzle";
 import { scoreBand, scoreGuess } from "@/lib/game";
-import { DEBUG_MODE, GUESS_MAX, GUESS_MIN, MAX_GUESSES, SCALE_BAR_UNITS } from "@/lib/constants";
+import { DEBUG_MODE, GUESS_MAX, GUESS_MIN, MAX_GUESSES } from "@/lib/constants";
 import { thingForDay } from "@/lib/things";
 import { Countdown } from "./Countdown";
 import { DebugPanel } from "./DebugPanel";
@@ -12,7 +12,7 @@ import { Shelf } from "./Shelf";
 import { Stage } from "./Stage";
 import { Tries } from "./Tries";
 
-const RULES = `The bar is ${SCALE_BAR_UNITS} units long, and radius is centre to edge.`;
+const RULES = "How many bars fit from the centre to the edge? One decimal place.";
 
 export function Game() {
   const {
@@ -31,7 +31,7 @@ export function Game() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Practice puzzles have no day, so pick their thing from the radius instead.
-  const thing = puzzle && thingForDay(practiceMode ? puzzle.radius : puzzle.dayIndex);
+  const thing = puzzle && thingForDay(practiceMode ? Math.round(puzzle.radius * 10) : puzzle.dayIndex);
 
   // The script in layout.tsx has already done this for today, before the first
   // paint. This keeps it right in practice mode.
@@ -45,18 +45,19 @@ export function Game() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (/^[0-9]$/.test(e.key) || e.key === "Backspace") inputRef.current?.focus();
+      if (/^[0-9.,]$/.test(e.key) || e.key === "Backspace") inputRef.current?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const change = (raw: string) => {
-    const digits = raw.replace(/\D/g, "").slice(0, 3);
-    setValue(digits === "" ? "" : String(Math.min(GUESS_MAX, Number(digits))));
+    const [whole, ...rest] = raw.replace(/,/g, ".").replace(/[^\d.]/g, "").split(".");
+    const units = whole.replace(/^0+(?=\d)/, "").slice(0, 2);
+    setValue(rest.length ? `${units || "0"}.${rest.join("").slice(0, 1)}` : units);
   };
 
-  const canSubmit = puzzle !== null && value !== "" && Number(value) >= GUESS_MIN;
+  const canSubmit = puzzle !== null && value !== "" && Number(value) >= GUESS_MIN && Number(value) <= GUESS_MAX;
   const submit = () => {
     if (!canSubmit) return;
     submitGuess(Number(value));

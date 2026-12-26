@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
-import { SCALE_BAR_UNITS, VIEWBOX_SIZE } from "@/lib/constants";
+import { UNIT, VIEWBOX_SIZE } from "@/lib/constants";
 import type { Thing, ThingId } from "@/lib/things";
 import { ThingArt } from "./ThingArt";
 
@@ -12,11 +12,12 @@ const RULER_X = 0;
 const RULER_Y = VIEWBOX_SIZE - CROP - 6;
 /** How far off to the left the thing starts when it rolls in, in game units. */
 const ROLL_FROM = 330;
-/** The answer is measured from the centre up and to the right. */
-const MEASURE_ANGLE = -Math.PI / 4;
+/** The answer is measured from the centre up and to the right, in degrees. */
+const MEASURE_ANGLE = -45;
 
 interface StageProps {
   thing: Thing & { id: ThingId };
+  /** In units, like the guesses. */
   radius: number;
   guesses: number[];
   /** Once the day is over: measure the thing, and draw the guesses round it. */
@@ -112,11 +113,10 @@ export function Stage({ thing, radius, guesses, revealed }: StageProps) {
     coast();
   };
 
-  const endX = CENTER + Math.cos(MEASURE_ANGLE) * radius;
-  const endY = CENTER + Math.sin(MEASURE_ANGLE) * radius;
+  const size = radius * UNIT;
   const roll = {
     "--from": `${-ROLL_FROM}px`,
-    "--turn": `${-Math.round((ROLL_FROM / radius) * (180 / Math.PI))}deg`,
+    "--turn": `${-Math.round((ROLL_FROM / size) * (180 / Math.PI))}deg`,
   } as CSSProperties;
 
   return (
@@ -128,11 +128,11 @@ export function Stage({ thing, radius, guesses, revealed }: StageProps) {
       aria-label={
         revealed
           ? `A ${thing.name} with a radius of ${radius} units`
-          : `A ${thing.name}, and a ruler ${SCALE_BAR_UNITS} units long`
+          : `A ${thing.name}, and a bar 1 unit long`
       }
     >
       <g className="roll" style={roll}>
-        <g transform={`translate(${CENTER} ${CENTER}) scale(${radius / 100})`}>
+        <g transform={`translate(${CENTER} ${CENTER}) scale(${size / 100})`}>
           <g
             ref={spinRef}
             className="spin"
@@ -150,13 +150,13 @@ export function Stage({ thing, radius, guesses, revealed }: StageProps) {
         <g fill="none" stroke="var(--ink)" strokeWidth={1.1} strokeDasharray="2.6 3">
           {guesses.map((g, i) =>
             g === radius ? null : (
-              <circle key={i} className="ring" cx={CENTER} cy={CENTER} r={g} style={{ animationDelay: `${i * 90}ms` }} />
+              <circle key={i} className="ring" cx={CENTER} cy={CENTER} r={g * UNIT} style={{ animationDelay: `${i * 90}ms` }} />
             ),
           )}
         </g>
       )}
 
-      <rect x={RULER_X} y={RULER_Y} width={SCALE_BAR_UNITS} height={5} fill="var(--ink)" />
+      <rect x={RULER_X} y={RULER_Y} width={UNIT} height={5} fill="var(--ink)" />
       <text
         x={RULER_X}
         y={RULER_Y - 4}
@@ -167,15 +167,23 @@ export function Stage({ thing, radius, guesses, revealed }: StageProps) {
         strokeWidth={3}
         paintOrder="stroke"
       >
-        {SCALE_BAR_UNITS} units
+        1 unit
       </text>
 
       {revealed && (
-        <g className="measure">
-          <path d={`M${CENTER} ${CENTER}L${endX} ${endY}`} stroke="var(--bg)" strokeWidth={6} strokeLinecap="round" />
-          <path d={`M${CENTER} ${CENTER}L${endX} ${endY}`} stroke="var(--ink)" strokeWidth={2.6} strokeLinecap="round" />
-          <circle cx={CENTER} cy={CENTER} r={3.6} fill="var(--ink)" stroke="var(--bg)" strokeWidth={1.7} />
-          <circle cx={endX} cy={endY} r={3.6} fill="var(--ink)" stroke="var(--bg)" strokeWidth={1.7} />
+        // The bar itself, laid end to end from the centre until it reaches the edge.
+        <g transform={`translate(${CENTER} ${CENTER}) rotate(${MEASURE_ANGLE})`}>
+          <rect x={-1.6} y={-4.1} width={size + 3.2} height={8.2} fill="var(--bg)" />
+          {Array.from({ length: Math.ceil(radius) }, (_, i) => (
+            <rect
+              key={i}
+              x={i * UNIT + (i ? 0.8 : 0)}
+              y={-2.5}
+              width={Math.min(UNIT, size - i * UNIT) - (i ? 0.8 : 0) - (i + 1 < radius ? 0.8 : 0)}
+              height={5}
+              fill="var(--ink)"
+            />
+          ))}
         </g>
       )}
     </svg>

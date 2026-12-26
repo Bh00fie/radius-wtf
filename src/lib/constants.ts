@@ -15,22 +15,26 @@ export const DEBUG_MODE = process.env.NEXT_PUBLIC_DEBUG_MODE === "true";
  */
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://radiusgame.com";
 
-export const RADIUS_MIN = 15;
-export const RADIUS_MAX = 85;
+/**
+ * Radii and guesses are counted in units, to one decimal place: "how many times
+ * does the bar fit from the centre to the edge?"
+ */
+export const RADIUS_MIN = 0.75;
+export const RADIUS_MAX = 4.25;
 
 /**
- * Bounds for the guess input itself — deliberately wider than
- * RADIUS_MIN/RADIUS_MAX so the input's min/max don't leak the true answer
- * range to anyone inspecting the page.
+ * Bounds for the guess input itself: deliberately wider than
+ * RADIUS_MIN/RADIUS_MAX so the input doesn't leak the true answer range to
+ * anyone trying it out.
  */
-export const GUESS_MIN = 1;
-export const GUESS_MAX = 999;
+export const GUESS_MIN = 0.1;
+export const GUESS_MAX = 99.9;
 
-/** SVG viewBox is a fixed square of this size (game units == viewBox units). */
+/** The stage's fixed SVG viewBox is a square of this size. */
 export const VIEWBOX_SIZE = 200;
 
-/** Length, in game units, of the fixed scale-bar legend shown every round. */
-export const SCALE_BAR_UNITS = 20;
+/** How long one unit (the bar shown every round) is in that viewBox. */
+export const UNIT = 20;
 
 /** A guess this far off (as a fraction of the true radius) scores 0. */
 export const MAX_PERCENT_ERROR = 0.5;

@@ -254,7 +254,7 @@ body {
   opacity: 0.4;
 }
 .guess {
-  grid-column: span 4;
+  grid-column: span 3;
   background: var(--ink);
   color: var(--bg);
   font-size: clamp(1.1rem, 3svh, 1.5rem);

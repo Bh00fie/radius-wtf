@@ -3,7 +3,7 @@ export interface Puzzle {
   date: string;
   /** Days since LAUNCH_DATE, shown as "Radius #N". */
   dayIndex: number;
-  /** The single true radius for the day, in game units. */
+  /** The single true radius for the day, in units, to one decimal place. */
   radius: number;
 }
 
